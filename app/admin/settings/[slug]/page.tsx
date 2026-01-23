@@ -13,13 +13,16 @@ type SettingsTab =
   | "contact-channel"
   | "company-info"
   | "strategic-partners"
-  | "achievements"
   | "homepage-banner"
-  | "homepage-content"
-  | "news-category"
-  | "news-display";
+  | "company-history"
+  | "statistics"
+  | "news-banner";
 
 const settingsConfig: Record<SettingsTab, { title: string; description: string }> = {
+  "contact-channel": {
+    title: "Kênh liên hệ",
+    description: "Cài đặt kênh liên hệ sẽ được hiển thị tại đây."
+  },
   "company-info": {
     title: "Thông tin công ty",
     description: "Cài đặt thông tin công ty sẽ được hiển thị tại đây."
@@ -28,25 +31,21 @@ const settingsConfig: Record<SettingsTab, { title: string; description: string }
     title: "Đối tác chiến lược",
     description: "Cài đặt đối tác chiến lược sẽ được hiển thị tại đây."
   },
-  "achievements": {
-    title: "Thành tựu",
-    description: "Cài đặt thành tựu sẽ được hiển thị tại đây."
-  },
   "homepage-banner": {
     title: "Banner trang chủ",
     description: "Cài đặt banner trang chủ sẽ được hiển thị tại đây."
   },
-  "homepage-content": {
-    title: "Nội dung trang chủ",
-    description: "Cài đặt nội dung trang chủ sẽ được hiển thị tại đây."
+  "company-history": {
+    title: "Lịch sử công ty",
+    description: "Quản lý các mốc lịch sử quan trọng của công ty."
   },
-  "news-category": {
-    title: "Danh mục tin tức",
-    description: "Cài đặt danh mục tin tức sẽ được hiển thị tại đây."
+  "statistics": {
+    title: "Cài đặt thống kê",
+    description: "Quản lý các số liệu thống kê của công ty."
   },
-  "news-display": {
-    title: "Hiển thị tin tức",
-    description: "Cài đặt hiển thị tin tức sẽ được hiển thị tại đây."
+  "news-banner": {
+    title: "Cài đặt banner tin tức",
+    description: "Quản lý banner hiển thị trên trang tin tức."
   }
 };
 
@@ -91,13 +90,13 @@ export default function SettingsDetailPage() {
 
   // Validate slug
   const validSlugs: SettingsTab[] = [
+    "contact-channel",
     "company-info",
     "strategic-partners",
-    "achievements",
     "homepage-banner",
-    "homepage-content",
-    "news-category",
-    "news-display"
+    "company-history",
+    "statistics",
+    "news-banner"
   ];
 
   const currentTab = validSlugs.includes(slug as SettingsTab) ? slug as SettingsTab : "company-info";
