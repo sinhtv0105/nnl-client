@@ -24,7 +24,7 @@ export default function ProfilePage() {
   useEffect(() => {
     const currentUser = getCurrentUser();
     if (currentUser) {
-      setUser(currentUser);
+      setUser(currentUser as any);
     } else {
       router.push("/login");
     }

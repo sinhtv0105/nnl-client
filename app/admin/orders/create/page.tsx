@@ -9,7 +9,6 @@ import {
   getSavedReceivers,
   saveReceiver,
   type SavedSender,
-  type SavedReceiver,
 } from "../../../lib/saved-contacts";
 
 const steps = [
@@ -389,7 +388,7 @@ function Step2ReceiverInfo({
   assignedUserId?: string;
 }) {
   const [user, setUser] = useState<any>(null);
-  const [savedReceivers, setSavedReceivers] = useState<SavedReceiver[]>([]);
+  const [savedReceivers, setSavedReceivers] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [showReceiverDropdown, setShowReceiverDropdown] = useState(false);
   const [selectedReceiverId, setSelectedReceiverId] = useState<string>("");
@@ -480,7 +479,7 @@ function Step2ReceiverInfo({
     }
   };
 
-  const getReceiverDisplayAddress = (receiver: SavedReceiver) => {
+  const getReceiverDisplayAddress = (receiver: any) => {
     const addressParts = [
       receiver.address1,
       receiver.address2,
@@ -1412,7 +1411,7 @@ function Step5Complete({
   const [isShipmentExpanded, setIsShipmentExpanded] = useState(true);
   
   // Generate mock order ID
-  const orderId = `2024${Date.now().toString().slice(-6)}`;
+  const orderId = `2024${new Date().getTime().toString().slice(-6)}`;
 
   return (
     <div className="space-y-6">

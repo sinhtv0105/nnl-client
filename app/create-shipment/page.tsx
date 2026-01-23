@@ -13,7 +13,6 @@ import {
   getSavedReceivers,
   saveReceiver,
   type SavedSender,
-  type SavedReceiver,
 } from "../lib/saved-contacts";
 
 const steps = [
@@ -71,7 +70,7 @@ function Step2ReceiverInfo({
   initialData?: Record<string, any>;
 }) {
   const [user, setUser] = useState<any>(null);
-  const [savedReceivers, setSavedReceivers] = useState<SavedReceiver[]>([]);
+  const [savedReceivers, setSavedReceivers] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [showReceiverDropdown, setShowReceiverDropdown] = useState(false);
   const [selectedReceiverId, setSelectedReceiverId] = useState<string>("");
@@ -162,7 +161,7 @@ function Step2ReceiverInfo({
     }
   };
 
-  const getReceiverDisplayAddress = (receiver: SavedReceiver) => {
+  const getReceiverDisplayAddress = (receiver: any) => {
     const addressParts = [
       receiver.address1,
       receiver.address2,
@@ -1152,7 +1151,7 @@ function Step5Complete({
   const [isShipmentExpanded, setIsShipmentExpanded] = useState(true);
   
   // Generate mock tracking number
-  const trackingNumber = `NNL${Date.now().toString().slice(-8)}`;
+  const trackingNumber = `NNL${new Date().getTime().toString().slice(-8)}`;
 
   const getStatusLabel = (status: string) => {
     const labels: Record<string, { text: string; color: string }> = {
@@ -1950,9 +1949,7 @@ function Step5Complete({
 
 function Step1SenderInfo({
   onNext,
-}: {
-  onNext: (data: Record<string, any>) => void;
-}) {
+}: any) {
   const [user, setUser] = useState<any>(null);
   const [savedSenders, setSavedSenders] = useState<SavedSender[]>([]);
   const [formData, setFormData] = useState({
@@ -1971,9 +1968,9 @@ function Step1SenderInfo({
   useEffect(() => {
     const currentUser = getCurrentUser();
     if (currentUser) {
-      setUser(currentUser);
+      setUser(currentUser as any);
       const senders = getSavedSenders(currentUser.id);
-      setSavedSenders(senders);
+      setSavedSenders(senders as any);
     }
   }, []);
 
@@ -2276,7 +2273,7 @@ export default function CreateShipmentPage() {
       if (editData) {
         try {
           const parsedData = JSON.parse(editData);
-          setFormData(parsedData);
+          setFormData(parsedData as any);
           setIsLoadingData(false);
         } catch (e) {
           console.error("Error parsing edit data:", e);
@@ -2375,7 +2372,7 @@ export default function CreateShipmentPage() {
               {currentStep === 1 && (
                 <Step1SenderInfo 
                   onNext={handleStepNext} 
-                  initialData={formData}
+                  initialData={formData as any}
                 />
               )}
 

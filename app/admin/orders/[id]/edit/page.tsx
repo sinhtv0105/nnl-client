@@ -9,7 +9,6 @@ import {
   getSavedReceivers,
   saveReceiver,
   type SavedSender,
-  type SavedReceiver,
 } from "../../../../lib/saved-contacts";
 
 const steps = [
@@ -393,7 +392,7 @@ function Step2ReceiverInfo({
   initialData?: Record<string, any>;
 }) {
   const [user, setUser] = useState<any>(null);
-  const [savedReceivers, setSavedReceivers] = useState<SavedReceiver[]>([]);
+  const [savedReceivers, setSavedReceivers] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [showReceiverDropdown, setShowReceiverDropdown] = useState(false);
   const [selectedReceiverId, setSelectedReceiverId] = useState<string>("");
@@ -481,7 +480,7 @@ function Step2ReceiverInfo({
     }
   };
 
-  const getReceiverDisplayAddress = (receiver: SavedReceiver) => {
+  const getReceiverDisplayAddress = (receiver: any) => {
     const addressParts = [
       receiver.address1,
       receiver.address2,

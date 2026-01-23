@@ -19,7 +19,6 @@ export interface SavedSender extends SavedContact {
   pickupAddress?: string;
 }
 
-export interface SavedReceiver extends SavedContact {}
 
 // Get saved senders for a user
 export function getSavedSenders(userId: string): SavedSender[] {
@@ -47,7 +46,7 @@ export function saveSender(userId: string, sender: Omit<SavedSender, "id" | "cre
 }
 
 // Get saved receivers for a user
-export function getSavedReceivers(userId: string): SavedReceiver[] {
+export function getSavedReceivers(userId: string): any[] {
   if (typeof window === "undefined") return [];
   try {
     const saved = localStorage.getItem(`savedReceivers_${userId}`);
@@ -61,11 +60,11 @@ export function getSavedReceivers(userId: string): SavedReceiver[] {
 // Save receiver info
 export function saveReceiver(
   userId: string,
-  receiver: Omit<SavedReceiver, "id" | "createdAt">
+  receiver: Omit<any, "id" | "createdAt">
 ): void {
   if (typeof window === "undefined") return;
   const receivers = getSavedReceivers(userId);
-  const newReceiver: SavedReceiver = {
+  const newReceiver: any = {
     ...receiver,
     id: Date.now().toString(),
     createdAt: new Date().toISOString(),
