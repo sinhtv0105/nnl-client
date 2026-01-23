@@ -887,14 +887,14 @@ function Step4ShipmentInfo({
   const removePackage = (id: number) => {
     setFormData({
       ...formData,
-      packages: formData.packages.filter((pkg) => pkg.id !== id),
+      packages: formData.packages.filter((pkg: { id: number; type: string; length: string; width: string; height: string; weight: string }) => pkg.id !== id),
     });
   };
 
   const updatePackage = (id: number, field: string, value: string) => {
     setFormData({
       ...formData,
-      packages: formData.packages.map((pkg) =>
+      packages: formData.packages.map((pkg: { id: number; type: string; length: string; width: string; height: string; weight: string }) =>
         pkg.id === id ? { ...pkg, [field]: value } : pkg
       ),
     });
@@ -920,14 +920,14 @@ function Step4ShipmentInfo({
   const removeProduct = (id: number) => {
     setFormData({
       ...formData,
-      products: formData.products.filter((prod) => prod.id !== id),
+      products: formData.products.filter((prod: { id: number; description: string; quantity: string; unit: string; price: string; totalValue: string }) => prod.id !== id),
     });
   };
 
   const updateProduct = (id: number, field: string, value: string) => {
     setFormData({
       ...formData,
-      products: formData.products.map((prod) => {
+      products: formData.products.map((prod: { id: number; description: string; quantity: string; unit: string; price: string; totalValue: string }) => {
         if (prod.id === id) {
           const updated = { ...prod, [field]: value };
           if (field === "quantity" || field === "price") {
