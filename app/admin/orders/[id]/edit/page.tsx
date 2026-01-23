@@ -1129,7 +1129,7 @@ function Step4ShipmentInfo({
                     </tr>
                   </thead>
                   <tbody>
-                    {formData.packages.map((pkg) => (
+                    {formData.packages.map((pkg: { id: number; type: string; length: string; width: string; height: string; weight: string }) => (
                       <tr key={pkg.id} className="border-b border-gray-100">
                         <td className="px-3 py-2 text-gray-600">{pkg.id}</td>
                         <td className="px-3 py-2">
@@ -1302,7 +1302,7 @@ function Step4ShipmentInfo({
                     </tr>
                   </thead>
                   <tbody>
-                    {formData.products.map((prod) => (
+                    {formData.products.map((prod: { id: number; description: string; quantity: string; unit: string; price: string; totalValue: string }) => (
                       <tr key={prod.id} className="border-b border-gray-100">
                         <td className="px-3 py-2">
                           <input
