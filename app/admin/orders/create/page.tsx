@@ -99,6 +99,7 @@ function Step1SenderInfo({
     const sender = savedSenders.find((s) => s.id === senderId);
     if (sender) {
       setFormData({
+        ...formData,
         companyName: sender.companyName,
         contactName: sender.contactName,
         phone: sender.phone,
