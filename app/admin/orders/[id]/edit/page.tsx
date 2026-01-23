@@ -464,6 +464,7 @@ function Step2ReceiverInfo({
     if (receiver) {
       setSelectedReceiverId(receiverId);
       setFormData({
+        ...formData,
         companyName: receiver.companyName,
         contactName: receiver.contactName,
         phone: receiver.phone,
