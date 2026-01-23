@@ -746,11 +746,11 @@ export default function OrderDetailPage() {
                   <h3 className="font-semibold">Thông tin người nhận</h3>
                   {order.signatureService && (
                     <span className={`px-2 py-1 rounded text-xs font-medium ${
-                      order.signatureService === "Có" || order.signatureService === "Yes" || order.signatureService === true
+                      order.signatureService === "Có" || order.signatureService === "Yes"
                         ? "bg-green-100 text-green-700"
                         : "bg-gray-100 text-gray-700"
                     }`}>
-                      {order.signatureService === "Có" || order.signatureService === "Yes" || order.signatureService === true
+                      {order.signatureService === "Có" || order.signatureService === "Yes"
                         ? "✓ Có chữ ký"
                         : "Không chữ ký"}
                     </span>
