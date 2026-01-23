@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Footer } from "../components/site/Footer";
 import { Header } from "../components/site/Header";
 import { TopBar } from "../components/site/TopBar";
-import { login, setCurrentUser } from "../lib/auth";
+import { login, setCurrentUser, isAdmin } from "../lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -46,7 +46,12 @@ export default function LoginPage() {
         setCurrentUser(user);
         // Trigger custom event to update header
         window.dispatchEvent(new CustomEvent("auth-change"));
-        router.push("/profile");
+        // Redirect admin to admin dashboard
+        if (isAdmin(user)) {
+          router.push("/admin");
+        } else {
+          router.push("/profile");
+        }
         router.refresh();
       } else {
         setErrors({ password: "Email hoặc mật khẩu không đúng" });

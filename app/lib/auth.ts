@@ -77,3 +77,7 @@ export function setCurrentUser(user: User | null): void {
 export function logout(): void {
   setCurrentUser(null);
 }
+
+export function isAdmin(user: User | null): boolean {
+  return user?.email === "admin@nnl.vn";
+}

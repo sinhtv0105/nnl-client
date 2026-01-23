@@ -15,7 +15,7 @@ export interface Shipment {
   receiverAddress: string;
   serviceType: string;
   shippingService: string;
-  status: "pending" | "in_transit" | "delivered" | "cancelled";
+  status: "created" | "imported" | "exported" | "delivered" | "returned";
   createdAt: string;
   trackingHistory?: TrackingEvent[];
   packages?: Array<{
@@ -35,51 +35,39 @@ export interface Shipment {
 }
 
 // Mock shipments data
+// Tất cả hàng được gửi từ Việt Nam (tạo đơn từ VN), chuyển đi nước khác
+// Tất cả đều là xuất khẩu (exported) - từ VN gửi đi nước ngoài
 export const MOCK_SHIPMENTS: Shipment[] = [
   {
     id: "1",
     trackingNumber: "NNL12345678",
-    senderName: "Nguyễn Văn Admin",
-    receiverName: "Trần Văn A",
-    receiverAddress: "123 Đường ABC, Quận 1, TP.HCM",
+    senderName: "Nguyễn Văn A",
+    receiverName: "John Smith",
+    receiverAddress: "123 Main Street, New York, NY 10001, USA",
     serviceType: "Chuyên tuyến",
     shippingService: "Nhanh",
-    status: "in_transit",
+    status: "delivered",
     createdAt: "2024-01-15T10:30:00Z",
     trackingHistory: [
       {
         id: "1",
         status: "delivered",
-        location: "TP.HCM",
-        description: "Đã giao hàng thành công",
-        timestamp: "2024-01-18T14:30:00Z",
+        location: "New York, USA",
+        description: "Đã phát thành công",
+        timestamp: "2024-01-20T14:30:00Z",
       },
       {
         id: "2",
-        status: "in_transit",
-        location: "Trung tâm phân phối TP.HCM",
-        description: "Đang giao hàng",
+        status: "exported",
+        location: "Sân bay Nội Bài, Hà Nội",
+        description: "Đã xuất khẩu - Hàng đã rời Việt Nam",
         timestamp: "2024-01-18T08:00:00Z",
       },
       {
         id: "3",
-        status: "in_transit",
-        location: "Kho Hà Nội",
-        description: "Đã rời kho, đang vận chuyển",
-        timestamp: "2024-01-17T15:20:00Z",
-      },
-      {
-        id: "4",
-        status: "in_transit",
-        location: "Kho Hà Nội",
-        description: "Đã nhận hàng vào kho",
-        timestamp: "2024-01-16T10:00:00Z",
-      },
-      {
-        id: "5",
-        status: "pending",
-        location: "Hà Nội",
-        description: "Đơn hàng đã được tạo",
+        status: "created",
+        location: "Hà Nội, Việt Nam",
+        description: "Đã tạo đơn",
         timestamp: "2024-01-15T10:30:00Z",
       },
     ],
@@ -105,9 +93,9 @@ export const MOCK_SHIPMENTS: Shipment[] = [
   {
     id: "2",
     trackingNumber: "NNL87654321",
-    senderName: "Nguyễn Văn Admin",
-    receiverName: "Lê Thị B",
-    receiverAddress: "456 Đường DEF, Quận 2, TP.HCM",
+    senderName: "Trần Thị B",
+    receiverName: "Michael Brown",
+    receiverAddress: "456 Oak Avenue, Los Angeles, CA 90001, USA",
     serviceType: "Epacket",
     shippingService: "Thường",
     status: "delivered",
@@ -116,29 +104,22 @@ export const MOCK_SHIPMENTS: Shipment[] = [
       {
         id: "1",
         status: "delivered",
-        location: "TP.HCM",
-        description: "Đã giao hàng thành công",
-        timestamp: "2024-01-12T16:45:00Z",
+        location: "Los Angeles, USA",
+        description: "Đã phát thành công",
+        timestamp: "2024-01-15T16:45:00Z",
       },
       {
         id: "2",
-        status: "in_transit",
-        location: "Trung tâm phân phối TP.HCM",
-        description: "Đang giao hàng",
-        timestamp: "2024-01-12T09:00:00Z",
+        status: "exported",
+        location: "Sân bay Tân Sơn Nhất, TP.HCM",
+        description: "Đã xuất khẩu - Hàng đã rời Việt Nam",
+        timestamp: "2024-01-13T09:00:00Z",
       },
       {
         id: "3",
-        status: "in_transit",
-        location: "Kho Hà Nội",
-        description: "Đã rời kho, đang vận chuyển",
-        timestamp: "2024-01-11T14:30:00Z",
-      },
-      {
-        id: "4",
-        status: "pending",
-        location: "Hà Nội",
-        description: "Đơn hàng đã được tạo",
+        status: "created",
+        location: "TP.HCM, Việt Nam",
+        description: "Đã tạo đơn",
         timestamp: "2024-01-10T14:20:00Z",
       },
     ],
@@ -155,19 +136,26 @@ export const MOCK_SHIPMENTS: Shipment[] = [
   {
     id: "3",
     trackingNumber: "NNL11223344",
-    senderName: "Nguyễn Văn Admin",
-    receiverName: "Phạm Văn C",
-    receiverAddress: "789 Đường GHI, Quận 3, TP.HCM",
+    senderName: "Lê Văn C",
+    receiverName: "Emma Wilson",
+    receiverAddress: "789 High Street, London, UK",
     serviceType: "Chuyên tuyến",
     shippingService: "Nhanh",
-    status: "pending",
+    status: "exported",
     createdAt: "2024-01-20T09:15:00Z",
     trackingHistory: [
       {
         id: "1",
-        status: "pending",
-        location: "Hà Nội",
-        description: "Đơn hàng đã được tạo",
+        status: "exported",
+        location: "Sân bay Tân Sơn Nhất, TP.HCM",
+        description: "Đã xuất khẩu - Hàng đã rời Việt Nam",
+        timestamp: "2024-01-22T15:30:00Z",
+      },
+      {
+        id: "2",
+        status: "created",
+        location: "TP.HCM, Việt Nam",
+        description: "Đã tạo đơn",
         timestamp: "2024-01-20T09:15:00Z",
       },
     ],
@@ -175,26 +163,19 @@ export const MOCK_SHIPMENTS: Shipment[] = [
   {
     id: "4",
     trackingNumber: "NNL99887766",
-    senderName: "Trần Thị User",
-    receiverName: "Hoàng Văn D",
-    receiverAddress: "321 Đường JKL, Quận 5, TP.HCM",
+    senderName: "Phạm Thị D",
+    receiverName: "Sophie Martin",
+    receiverAddress: "321 Rue de la Paix, Paris, France",
     serviceType: "Epacket",
     shippingService: "Thường",
-    status: "in_transit",
+    status: "created",
     createdAt: "2024-01-22T11:00:00Z",
     trackingHistory: [
       {
         id: "1",
-        status: "in_transit",
-        location: "Kho Hà Nội",
-        description: "Đã nhận hàng vào kho",
-        timestamp: "2024-01-22T15:30:00Z",
-      },
-      {
-        id: "2",
-        status: "pending",
-        location: "Hà Nội",
-        description: "Đơn hàng đã được tạo",
+        status: "created",
+        location: "Hà Nội, Việt Nam",
+        description: "Đã tạo đơn",
         timestamp: "2024-01-22T11:00:00Z",
       },
     ],

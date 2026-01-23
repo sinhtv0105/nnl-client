@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Footer } from "../components/site/Footer";
 import { Header } from "../components/site/Header";
 import { TopBar } from "../components/site/TopBar";
@@ -18,9 +19,8 @@ import {
 const steps = [
   { id: 1, label: "Thông tin người gửi", slug: "nguoi-gui" },
   { id: 2, label: "Thông tin người nhận", slug: "nguoi-nhan" },
-  { id: 3, label: "Thông tin đơn hàng", slug: "don-hang" },
-  { id: 4, label: "Thông tin lô hàng", slug: "lo-hang" },
-  { id: 5, label: "Hoàn thành", slug: "hoan-thanh" },
+  { id: 3, label: "Thông tin lô hàng", slug: "lo-hang" },
+  { id: 4, label: "Hoàn thành", slug: "hoan-thanh" },
 ];
 
 function ProgressBar({ currentStep }: { currentStep: number }) {
@@ -64,24 +64,34 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
 function Step2ReceiverInfo({
   onNext,
   onBack,
+  initialData,
 }: {
   onNext: (data: Record<string, any>) => void;
   onBack: () => void;
+  initialData?: Record<string, any>;
 }) {
   const [user, setUser] = useState<any>(null);
   const [savedReceivers, setSavedReceivers] = useState<SavedReceiver[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showReceiverDropdown, setShowReceiverDropdown] = useState(false);
+  const [selectedReceiverId, setSelectedReceiverId] = useState<string>("");
   const [formData, setFormData] = useState({
-    companyName: "",
-    contactName: "",
-    phone: "",
-    country: "",
-    province: "",
-    city: "",
-    postalCode: "",
-    address1: "",
+    companyName: initialData?.receiverCompanyName || "",
+    contactName: initialData?.receiverContactName || "",
+    phone: initialData?.receiverPhone || "",
+    country: initialData?.receiverCountry || "",
+    province: initialData?.receiverProvince || "",
+    city: initialData?.receiverCity || "",
+    postalCode: initialData?.receiverPostalCode || "",
+    address1: initialData?.receiverAddress1 || "",
     address2: "",
-    address3: "",
     saveReceiver: false,
+    // Service fields (moved from Step3OrderInfo)
+    serviceType: initialData?.serviceType || "",
+    shippingService: initialData?.shippingService || "",
+    signatureService: initialData?.signatureService || false,
+    branch: initialData?.branch || "",
+    referenceCode: initialData?.referenceCode || "",
   });
 
   useEffect(() => {
@@ -93,10 +103,49 @@ function Step2ReceiverInfo({
     }
   }, []);
 
+  // Đóng dropdown khi click ra ngoài
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest('.receiver-dropdown-container')) {
+        setShowReceiverDropdown(false);
+      }
+    };
+
+    if (showReceiverDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showReceiverDropdown]);
+
+  // Filter receivers based on search query
+  const filteredReceivers = savedReceivers.filter((receiver) => {
+    if (!searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase();
+    const fullAddress = [
+      receiver.address1,
+      receiver.address2,
+      receiver.city,
+      receiver.province,
+      receiver.country,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    
+    return (
+      receiver.contactName.toLowerCase().includes(query) ||
+      receiver.companyName?.toLowerCase().includes(query) ||
+      fullAddress.includes(query)
+    );
+  });
+
   const handleSelectSavedReceiver = (receiverId: string) => {
     const receiver = savedReceivers.find((r) => r.id === receiverId);
     if (receiver) {
+      setSelectedReceiverId(receiverId);
       setFormData({
+        ...formData,
         companyName: receiver.companyName,
         contactName: receiver.contactName,
         phone: receiver.phone,
@@ -106,10 +155,21 @@ function Step2ReceiverInfo({
         postalCode: receiver.postalCode,
         address1: receiver.address1 || "",
         address2: receiver.address2 || "",
-        address3: receiver.address3 || "",
         saveReceiver: false,
       });
+      setShowReceiverDropdown(false);
+      setSearchQuery("");
     }
+  };
+
+  const getReceiverDisplayAddress = (receiver: SavedReceiver) => {
+    const addressParts = [
+      receiver.address1,
+      receiver.address2,
+      receiver.city,
+      receiver.province,
+    ].filter(Boolean);
+    return addressParts.join(", ");
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -127,11 +187,29 @@ function Step2ReceiverInfo({
         postalCode: formData.postalCode,
         address1: formData.address1,
         address2: formData.address2,
-        address3: formData.address3,
       });
     }
     
-    onNext(formData);
+    // Format data with receiver prefix and include service fields
+    const stepData = {
+      receiverCompanyName: formData.companyName,
+      receiverContactName: formData.contactName,
+      receiverPhone: formData.phone,
+      receiverCountry: formData.country,
+      receiverProvince: formData.province,
+      receiverCity: formData.city,
+      receiverPostalCode: formData.postalCode,
+      receiverAddress1: formData.address1,
+      receiverAddress2: formData.address2,
+      // Service fields
+      serviceType: formData.serviceType,
+      shippingService: formData.shippingService,
+      signatureService: formData.signatureService,
+      branch: formData.branch,
+      referenceCode: formData.referenceCode,
+    };
+    
+    onNext(stepData);
   };
 
   return (
@@ -143,32 +221,75 @@ function Step2ReceiverInfo({
           </h2>
         </div>
 
+        {/* Chọn người nhận đã lưu - Full width searchable dropdown */}
+        {user && savedReceivers.length > 0 && (
+          <div className="mb-6 relative receiver-dropdown-container">
+            <label className="mb-2 block text-sm font-semibold text-zinc-800">
+              Chọn người nhận đã lưu
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setShowReceiverDropdown(true);
+                }}
+                onFocus={() => setShowReceiverDropdown(true)}
+                placeholder="Tìm kiếm hoặc chọn người nhận đã lưu..."
+                className="w-full rounded-lg border border-zinc-300 px-4 py-3 pr-10 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
+              />
+              <svg
+                className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
+              </svg>
+            </div>
+            {showReceiverDropdown && (
+              <div className="absolute z-10 mt-1 w-full max-h-60 overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                {filteredReceivers.length > 0 ? (
+                  filteredReceivers.map((receiver) => (
+                    <div
+                      key={receiver.id}
+                      onClick={() => handleSelectSavedReceiver(receiver.id)}
+                      className={`cursor-pointer border-b border-gray-100 px-4 py-3 transition-colors hover:bg-blue-50 ${
+                        selectedReceiverId === receiver.id ? "bg-blue-100" : ""
+                      }`}
+                    >
+                      <div className="font-semibold text-gray-900">
+                        {receiver.contactName}
+                      </div>
+                      <div className="mt-1 text-sm text-gray-600">
+                        {getReceiverDisplayAddress(receiver)}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-4 text-center text-sm text-gray-500">
+                    {searchQuery ? "Không tìm thấy người nhận nào" : "Không có người nhận nào"}
+                  </div>
+                )}
+              </div>
+            )}
+            {selectedReceiverId && (
+              <p className="mt-2 text-xs text-green-600">
+                Đã chọn: {savedReceivers.find((r) => r.id === selectedReceiverId)?.contactName}
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="grid gap-6 md:grid-cols-2">
           {/* Left Column */}
           <div className="space-y-4">
-            {user && savedReceivers.length > 0 && (
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-zinc-800">
-                  Chọn người nhận đã lưu
-                </label>
-                <select
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      handleSelectSavedReceiver(e.target.value);
-                    }
-                  }}
-                  className="w-full rounded-lg border border-zinc-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-                >
-                  <option value="">-- Chọn người nhận đã lưu --</option>
-                  {savedReceivers.map((receiver) => (
-                    <option key={receiver.id} value={receiver.id}>
-                      {receiver.contactName} - {receiver.companyName || receiver.phone}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
 
             <div>
               <label className="mb-2 block text-sm font-semibold text-zinc-800">
@@ -318,13 +439,28 @@ function Step2ReceiverInfo({
 
             <div>
               <label className="mb-2 block text-sm font-semibold text-zinc-800">
-                Địa chỉ (address) 3
+                Chọn chi nhánh
               </label>
               <input
                 type="text"
-                value={formData.address3}
+                value={formData.branch}
                 onChange={(e) =>
-                  setFormData({ ...formData, address3: e.target.value })
+                  setFormData({ ...formData, branch: e.target.value })
+                }
+                placeholder="HCM"
+                className="w-full rounded-lg border border-zinc-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-zinc-800">
+                Reference Code
+              </label>
+              <input
+                type="text"
+                value={formData.referenceCode}
+                onChange={(e) =>
+                  setFormData({ ...formData, referenceCode: e.target.value })
                 }
                 className="w-full rounded-lg border border-zinc-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
               />
@@ -332,215 +468,46 @@ function Step2ReceiverInfo({
           </div>
         </div>
 
-        {user && (
-          <div className="mt-6 flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="saveReceiver"
-              checked={formData.saveReceiver}
-              onChange={(e) =>
-                setFormData({ ...formData, saveReceiver: e.target.checked })
-              }
-              className="h-4 w-4 rounded border-zinc-300 text-[#0B3A8B] focus:ring-[#0B3A8B]"
-            />
-            <label
-              htmlFor="saveReceiver"
-              className="text-sm font-medium text-zinc-700"
-            >
-              Lưu thông tin người nhận
-            </label>
-          </div>
-        )}
-      </div>
-
-      <div className="flex justify-center gap-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-8 py-3 text-sm font-semibold text-zinc-700 hover:bg-zinc-50"
-        >
-          ← Quay lại
-        </button>
-        <button
-          type="submit"
-          className="inline-flex items-center gap-2 rounded-lg bg-[#0B3A8B] px-8 py-3 text-sm font-semibold text-white hover:bg-[#0A347D]"
-        >
-          Bước Kế <span aria-hidden>→</span>
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function Step3OrderInfo({
-  onNext,
-  onBack,
-}: {
-  onNext: (data: Record<string, any>) => void;
-  onBack: () => void;
-}) {
-  const [formData, setFormData] = useState({
-    serviceType: "",
-    shippingService: "",
-    signatureService: false,
-    branch: "",
-    referenceCode: "",
-    termsAccepted: false,
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onNext(formData);
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="rounded-lg border border-zinc-200 bg-white">
-        <div className="flex items-center justify-between border-b border-zinc-200 bg-[#0B3A8B] px-6 py-4">
-          <h2 className="text-xl font-extrabold text-white">
-            Thông tin đơn hàng
-          </h2>
-          <button
-            type="button"
-            className="text-white hover:text-zinc-200"
-            aria-label="Collapse"
-          >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M5 15l7-7 7 7"
-              />
-            </svg>
-          </button>
-        </div>
-
-        <div className="p-6">
-          <div className="grid gap-6 md:grid-cols-2">
-            {/* Left Column */}
-            <div className="space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-zinc-800">
-                  Loại dịch vụ
-                </label>
-                <select
-                  value={formData.serviceType}
-                  onChange={(e) =>
-                    setFormData({ ...formData, serviceType: e.target.value })
-                  }
-                  className="w-full rounded-lg border border-zinc-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-                >
-                  <option value="">Chọn loại dịch vụ</option>
-                  <option value="chuyen-tuyen">Chuyên tuyến</option>
-                  <option value="epacket">Epacket</option>
-                </select>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="signatureService"
-                  checked={formData.signatureService}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      signatureService: e.target.checked,
-                    })
-                  }
-                  className="h-4 w-4 rounded border-zinc-300 text-[#0B3A8B] focus:ring-[#0B3A8B]"
-                />
-                <label
-                  htmlFor="signatureService"
-                  className="text-sm font-medium text-zinc-700"
-                >
-                  Dịch vụ chữ ký người nhận
-                </label>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-zinc-800">
-                  Chọn chi nhánh
-                </label>
-                <input
-                  type="text"
-                  value={formData.branch}
-                  onChange={(e) =>
-                    setFormData({ ...formData, branch: e.target.value })
-                  }
-                  placeholder="HCM"
-                  className="w-full rounded-lg border border-zinc-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-zinc-800">
-                  Reference Code
-                </label>
-                <input
-                  type="text"
-                  value={formData.referenceCode}
-                  onChange={(e) =>
-                    setFormData({ ...formData, referenceCode: e.target.value })
-                  }
-                  className="w-full rounded-lg border border-zinc-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-                />
-              </div>
-            </div>
-
-            {/* Right Column */}
-            <div className="space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-zinc-800">
-                  Dịch vụ vận chuyển (Services){" "}
-                  <span className="text-red-500">*</span>
-                </label>
-                <select
-                  required
-                  value={formData.shippingService}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      shippingService: e.target.value,
-                    })
-                  }
-                  className="w-full rounded-lg border border-zinc-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-                >
-                  <option value="">Chọn dịch vụ vận chuyển</option>
-                  <option value="nhanh">Nhanh</option>
-                  <option value="thuong">Thường</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6">
+        <div className="mt-6 space-y-4">
+          {user && (
             <div className="flex items-center gap-2">
               <input
                 type="checkbox"
-                id="termsAccepted"
-                required
-                checked={formData.termsAccepted}
+                id="saveReceiver"
+                checked={formData.saveReceiver}
                 onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    termsAccepted: e.target.checked,
-                  })
+                  setFormData({ ...formData, saveReceiver: e.target.checked })
                 }
                 className="h-4 w-4 rounded border-zinc-300 text-[#0B3A8B] focus:ring-[#0B3A8B]"
               />
               <label
-                htmlFor="termsAccepted"
+                htmlFor="saveReceiver"
                 className="text-sm font-medium text-zinc-700"
               >
-                Tuân Thủ Điều Khoản Sử Dụng Dịch Vụ của NNL!
+                Lưu thông tin người nhận
               </label>
             </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="signatureService"
+              checked={formData.signatureService}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  signatureService: e.target.checked,
+                })
+              }
+              className="h-4 w-4 rounded border-zinc-300 text-[#0B3A8B] focus:ring-[#0B3A8B]"
+            />
+            <label
+              htmlFor="signatureService"
+              className="text-sm font-medium text-zinc-700"
+            >
+              Dịch vụ chữ ký người nhận
+            </label>
           </div>
         </div>
       </div>
@@ -568,36 +535,56 @@ function Step4ShipmentInfo({
   onNext,
   onBack,
   previousData,
+  initialData,
 }: {
   onNext: (data: Record<string, any>) => void;
   onBack: () => void;
   previousData: Record<string, any>;
+  initialData?: Record<string, any>;
 }) {
   const [formData, setFormData] = useState({
-    productName: "",
-    invoiceValue: "",
-    packages: [
-      {
-        id: 1,
-        type: "Carton",
-        length: "0",
-        width: "0",
-        height: "0",
-        weight: "0",
-      },
-    ],
-    exportAs: "gift",
+    productName: initialData?.productName || "",
+    invoiceValue: initialData?.invoiceValue || "",
+    packages: initialData?.packages && initialData.packages.length > 0 
+      ? initialData.packages.map((pkg: any, idx: number) => ({
+          id: pkg.id || idx + 1,
+          type: pkg.type || "Carton",
+          length: pkg.length?.toString() || "0",
+          width: pkg.width?.toString() || "0",
+          height: pkg.height?.toString() || "0",
+          weight: pkg.weight?.toString() || "0",
+        }))
+      : [
+          {
+            id: 1,
+            type: "Carton",
+            length: "0",
+            width: "0",
+            height: "0",
+            weight: "0",
+          },
+        ],
+    exportAs: initialData?.exportAs || "gift",
     goodsDetails: "",
-    products: [
-      {
-        id: 1,
-        description: "",
-        quantity: "0",
-        unit: "Pcs",
-        price: "0",
-        totalValue: "0",
-      },
-    ],
+    products: initialData?.products && initialData.products.length > 0
+      ? initialData.products.map((prod: any, idx: number) => ({
+          id: prod.id || idx + 1,
+          description: prod.description || "",
+          quantity: prod.quantity?.toString() || "0",
+          unit: prod.unit || "Pcs",
+          price: prod.price?.toString() || "0",
+          totalValue: prod.totalValue?.toString() || "0",
+        }))
+      : [
+          {
+            id: 1,
+            description: "",
+            quantity: "0",
+            unit: "Pcs",
+            price: "0",
+            totalValue: "0",
+          },
+        ],
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -723,50 +710,6 @@ function Step4ShipmentInfo({
                 <span className="font-medium text-zinc-600">Số Điện Thoại:</span>{" "}
                 <span className="text-zinc-800">
                   {previousData.phone || "02866837645"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Service Information */}
-          <div className="rounded-lg border border-zinc-200 bg-white">
-            <div className="flex items-center gap-2 border-b border-zinc-200 bg-[#E3F2FD] px-4 py-3">
-              <svg
-                className="h-5 w-5 text-[#0B3A8B]"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-              <h3 className="font-semibold text-[#0B3A8B]">
-                Thông tin dịch vụ
-              </h3>
-            </div>
-            <div className="space-y-2 p-4 text-sm">
-              <div>
-                <span className="font-medium text-zinc-600">Dịch vụ:</span>{" "}
-                <span className="text-zinc-800">
-                  {previousData.shippingService || ""}
-                </span>
-              </div>
-              <div>
-                <span className="font-medium text-zinc-600">Brand:</span>{" "}
-                <span className="text-zinc-800">
-                  {previousData.branch || "HCM"}
-                </span>
-              </div>
-              <div>
-                <span className="font-medium text-zinc-600">
-                  Dịch vụ chữ ký người nhận:
-                </span>{" "}
-                <span className="text-zinc-800">
-                  {previousData.signatureService ? "Có" : "Không"}
                 </span>
               </div>
             </div>
@@ -1211,6 +1154,385 @@ function Step5Complete({
   // Generate mock tracking number
   const trackingNumber = `NNL${Date.now().toString().slice(-8)}`;
 
+  const getStatusLabel = (status: string) => {
+    const labels: Record<string, { text: string; color: string }> = {
+      created: { text: "Đã tạo đơn", color: "bg-gray-100 text-gray-800" },
+      imported: { text: "Đã nhập khẩu", color: "bg-blue-100 text-blue-800" },
+      exported: { text: "Đã xuất khẩu", color: "bg-purple-100 text-purple-800" },
+      delivered: { text: "Đã phát thành công", color: "bg-green-100 text-green-800" },
+      returned: { text: "Đã hoàn hàng", color: "bg-red-100 text-red-800" },
+    };
+    return labels[status] || { text: "Đã tạo đơn", color: "bg-gray-100 text-gray-800" };
+  };
+
+  const formatDate = (dateString?: string) => {
+    if (!dateString) {
+      return new Date().toLocaleString("vi-VN", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+    const date = new Date(dateString);
+    return date.toLocaleDateString("vi-VN", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  const handlePrintShipment = () => {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) return;
+
+    const statusInfo = getStatusLabel("created");
+    const formattedDate = formatDate();
+
+    // Format service type
+    const serviceType = allFormData.serviceType === "chuyen-tuyen"
+      ? "Chuyên tuyến"
+      : allFormData.serviceType === "epacket"
+      ? "Epacket"
+      : allFormData.serviceType || "—";
+
+    // Format shipping service
+    const shippingService = allFormData.shippingService === "nhanh"
+      ? "Nhanh"
+      : allFormData.shippingService === "thuong"
+      ? "Thường"
+      : allFormData.shippingService || "—";
+
+    // Format export as
+    const exportAs = allFormData.exportAs === "gift"
+      ? "Quà tặng (không có giá trị thương mại)"
+      : allFormData.exportAs === "sample"
+      ? "Mẫu"
+      : allFormData.exportAs === "commercial"
+      ? "Thương mại"
+      : "—";
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Vận đơn ${trackingNumber}</title>
+          <meta charset="UTF-8">
+          <style>
+            * {
+              margin: 0;
+              padding: 0;
+              box-sizing: border-box;
+            }
+            body {
+              font-family: Arial, sans-serif;
+              padding: 40px;
+              color: #333;
+            }
+            .header {
+              text-align: center;
+              margin-bottom: 40px;
+              border-bottom: 3px solid #0B3A8B;
+              padding-bottom: 20px;
+            }
+            .header h1 {
+              color: #0B3A8B;
+              font-size: 28px;
+              margin-bottom: 10px;
+            }
+            .header .company {
+              font-size: 18px;
+              font-weight: bold;
+              color: #666;
+            }
+            .info-section {
+              margin-bottom: 30px;
+            }
+            .info-section h2 {
+              color: #0B3A8B;
+              font-size: 18px;
+              margin-bottom: 15px;
+              border-bottom: 2px solid #0B3A8B;
+              padding-bottom: 5px;
+            }
+            .info-grid {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 20px;
+              margin-bottom: 20px;
+            }
+            .info-item {
+              margin-bottom: 10px;
+            }
+            .info-label {
+              font-weight: bold;
+              color: #555;
+              margin-bottom: 5px;
+            }
+            .info-value {
+              color: #333;
+            }
+            .table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 15px;
+            }
+            .table th,
+            .table td {
+              border: 1px solid #ddd;
+              padding: 10px;
+              text-align: left;
+            }
+            .table th {
+              background-color: #0B3A8B;
+              color: white;
+              font-weight: bold;
+            }
+            .table tr:nth-child(even) {
+              background-color: #f9f9f9;
+            }
+            .status-badge {
+              display: inline-block;
+              padding: 5px 15px;
+              border-radius: 20px;
+              font-weight: bold;
+              font-size: 14px;
+            }
+            .footer {
+              margin-top: 40px;
+              text-align: center;
+              color: #666;
+              font-size: 12px;
+              border-top: 1px solid #ddd;
+              padding-top: 20px;
+            }
+            @media print {
+              body {
+                padding: 20px;
+              }
+              .no-print {
+                display: none;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>VẬN ĐƠN VẬN CHUYỂN</h1>
+            <div class="company">CÔNG TY CỔ PHẦN NNL LOGISTICS</div>
+          </div>
+
+          <div class="info-section">
+            <h2>Thông tin vận đơn</h2>
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">Số vận đơn:</div>
+                <div class="info-value">${trackingNumber}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Ngày tạo:</div>
+                <div class="info-value">${formattedDate}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Trạng thái:</div>
+                <div class="info-value">
+                  <span class="status-badge" style="background-color: #fef3c7; color: #92400e;">${statusInfo.text}</span>
+                </div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Loại dịch vụ:</div>
+                <div class="info-value">${serviceType}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Dịch vụ vận chuyển:</div>
+                <div class="info-value">${shippingService}</div>
+              </div>
+              ${allFormData.branch ? `
+              <div class="info-item">
+                <div class="info-label">Chi nhánh:</div>
+                <div class="info-value">${allFormData.branch}</div>
+              </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="info-section">
+            <h2>Thông tin người gửi</h2>
+            <div class="info-item">
+              <div class="info-label">Công ty:</div>
+              <div class="info-value">${allFormData.companyName || "—"}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Tên người gửi:</div>
+              <div class="info-value">${allFormData.contactName || "—"}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Số điện thoại:</div>
+              <div class="info-value">${allFormData.phone || "—"}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Tỉnh:</div>
+              <div class="info-value">${allFormData.province || "—"}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Thành phố:</div>
+              <div class="info-value">${allFormData.city || "—"}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Quốc gia:</div>
+              <div class="info-value">${allFormData.country || "—"}</div>
+            </div>
+            ${allFormData.postalCode ? `
+            <div class="info-item">
+              <div class="info-label">Mã bưu chính:</div>
+              <div class="info-value">${allFormData.postalCode}</div>
+            </div>
+            ` : ''}
+          </div>
+
+          <div class="info-section">
+            <h2>Thông tin người nhận</h2>
+            <div class="info-item">
+              <div class="info-label">Công ty:</div>
+              <div class="info-value">${allFormData.receiverCompanyName || allFormData.companyName || "—"}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Tên người nhận:</div>
+              <div class="info-value">${allFormData.receiverContactName || allFormData.contactName || "—"}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Số điện thoại:</div>
+              <div class="info-value">${allFormData.receiverPhone || allFormData.phone || "—"}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Địa chỉ:</div>
+              <div class="info-value">${allFormData.address1 || "—"}</div>
+            </div>
+            ${allFormData.address2 ? `
+            <div class="info-item">
+              <div class="info-label">Địa chỉ 2:</div>
+              <div class="info-value">${allFormData.address2}</div>
+            </div>
+            ` : ''}
+            <div class="info-item">
+              <div class="info-label">Thành phố:</div>
+              <div class="info-value">${allFormData.receiverCity || allFormData.city || "—"}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Tỉnh:</div>
+              <div class="info-value">${allFormData.receiverProvince || allFormData.province || "—"}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Quốc gia:</div>
+              <div class="info-value">${allFormData.receiverCountry || allFormData.country || "—"}</div>
+            </div>
+            ${allFormData.receiverPostalCode || allFormData.postalCode ? `
+            <div class="info-item">
+              <div class="info-label">Mã bưu chính:</div>
+              <div class="info-value">${allFormData.receiverPostalCode || allFormData.postalCode || "—"}</div>
+            </div>
+            ` : ''}
+          </div>
+
+          ${allFormData.packages && allFormData.packages.length > 0 ? `
+          <div class="info-section">
+            <h2>Thông tin kiện hàng</h2>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th>Loại</th>
+                  <th>Dài (cm)</th>
+                  <th>Rộng (cm)</th>
+                  <th>Cao (cm)</th>
+                  <th>Trọng lượng (kg)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allFormData.packages.map((pkg: any, index: number) => `
+                  <tr>
+                    <td>${index + 1}</td>
+                    <td>${pkg.type || "—"}</td>
+                    <td>${pkg.length || "0"}</td>
+                    <td>${pkg.width || "0"}</td>
+                    <td>${pkg.height || "0"}</td>
+                    <td>${pkg.weight || "0"}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
+
+          ${allFormData.products && allFormData.products.length > 0 && allFormData.products.some((p: any) => p.description || p.quantity !== "0" || p.price !== "0") ? `
+          <div class="info-section">
+            <h2>Thông tin sản phẩm</h2>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Mô tả</th>
+                  <th>Số lượng</th>
+                  <th>Đơn vị</th>
+                  <th>Giá</th>
+                  <th>Tổng giá trị</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allFormData.products.map((product: any) => `
+                  <tr>
+                    <td>${product.description || "—"}</td>
+                    <td>${product.quantity || "0"}</td>
+                    <td>${product.unit || "—"}</td>
+                    <td>${product.price ? product.price.toLocaleString('vi-VN') + ' đ' : "0 đ"}</td>
+                    <td>${product.totalValue ? product.totalValue.toLocaleString('vi-VN') + ' đ' : "0 đ"}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
+
+          ${allFormData.productName ? `
+          <div class="info-section">
+            <h2>Thông tin hàng hóa</h2>
+            <div class="info-item">
+              <div class="info-label">Tên hàng hóa:</div>
+              <div class="info-value">${allFormData.productName}</div>
+            </div>
+            ${allFormData.invoiceValue ? `
+            <div class="info-item">
+              <div class="info-label">Invoice Value:</div>
+              <div class="info-value">${allFormData.invoiceValue}</div>
+            </div>
+            ` : ''}
+            ${allFormData.exportAs ? `
+            <div class="info-item">
+              <div class="info-label">Xuất khẩu dưới dạng:</div>
+              <div class="info-value">${exportAs}</div>
+            </div>
+            ` : ''}
+          </div>
+          ` : ''}
+
+          <div class="footer">
+            <p>Vận đơn này được tạo bởi hệ thống NNL Logistics</p>
+            <p>Ngày in: ${new Date().toLocaleString('vi-VN')}</p>
+          </div>
+
+          <script>
+            window.onload = function() {
+              window.print();
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
   return (
     <div className="space-y-6">
       <div className="rounded-lg border border-zinc-200 bg-white p-8">
@@ -1376,77 +1698,6 @@ function Step5Complete({
             </div>
           </div>
 
-          {/* Service Information */}
-          <div className="rounded-lg border border-zinc-200 bg-white">
-            <div className="flex items-center gap-2 border-b border-zinc-200 bg-blue-50 px-4 py-3">
-              <svg
-                className="h-5 w-5 text-blue-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-              <h3 className="text-sm font-semibold text-blue-900">
-                Thông tin dịch vụ
-              </h3>
-            </div>
-            <div className="space-y-2 p-4 text-sm">
-              <div>
-                <span className="font-medium text-zinc-600">
-                  Loại dịch vụ:
-                </span>{" "}
-                <span className="text-zinc-800">
-                  {allFormData.serviceType === "chuyen-tuyen"
-                    ? "Chuyên tuyến"
-                    : allFormData.serviceType === "epacket"
-                    ? "Epacket"
-                    : "—"}
-                </span>
-              </div>
-              <div>
-                <span className="font-medium text-zinc-600">
-                  Dịch vụ vận chuyển:
-                </span>{" "}
-                <span className="text-zinc-800">
-                  {allFormData.shippingService === "nhanh"
-                    ? "Nhanh"
-                    : allFormData.shippingService === "thuong"
-                    ? "Thường"
-                    : "—"}
-                </span>
-              </div>
-              <div>
-                <span className="font-medium text-zinc-600">Chi nhánh:</span>{" "}
-                <span className="text-zinc-800">
-                  {allFormData.branch || "—"}
-                </span>
-              </div>
-              <div>
-                <span className="font-medium text-zinc-600">
-                  Dịch vụ chữ ký người nhận:
-                </span>{" "}
-                <span className="text-zinc-800">
-                  {allFormData.signatureService ? "Có" : "Không"}
-                </span>
-              </div>
-              {allFormData.referenceCode && (
-                <div>
-                  <span className="font-medium text-zinc-600">
-                    Reference Code:
-                  </span>{" "}
-                  <span className="text-zinc-800">
-                    {allFormData.referenceCode}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
         </div>
 
         {/* Shipment Information - Full width with collapse */}
@@ -1659,16 +1910,35 @@ function Step5Complete({
           </div>
         )}
 
-        <div className="mt-8 flex justify-center gap-4">
+        <div className="mt-8 flex flex-wrap justify-center gap-4">
+          <button
+            onClick={handlePrintShipment}
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-8 py-3 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors"
+          >
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+              />
+            </svg>
+            In vận đơn
+          </button>
           <button
             onClick={() => window.location.reload()}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0B3A8B] px-8 py-3 text-sm font-semibold text-white hover:bg-[#0A347D]"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#0B3A8B] px-8 py-3 text-sm font-semibold text-white hover:bg-[#0A347D] transition-colors"
           >
             Tạo vận đơn mới
           </button>
           <button
             onClick={() => (window.location.href = "/")}
-            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-8 py-3 text-sm font-semibold text-zinc-700 hover:bg-zinc-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-8 py-3 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors"
           >
             Về trang chủ
           </button>
@@ -1992,8 +2262,31 @@ function Step1SenderInfo({
 }
 
 export default function CreateShipmentPage() {
+  const searchParams = useSearchParams();
+  const isEditMode = searchParams.get("edit") === "true";
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<Record<string, any>>({});
+  const [isLoadingData, setIsLoadingData] = useState(isEditMode);
+
+  // Load edit data if in edit mode
+  useEffect(() => {
+    if (isEditMode) {
+      const editData = sessionStorage.getItem("editOrderData");
+      const editOrderId = sessionStorage.getItem("editOrderId");
+      if (editData) {
+        try {
+          const parsedData = JSON.parse(editData);
+          setFormData(parsedData);
+          setIsLoadingData(false);
+        } catch (e) {
+          console.error("Error parsing edit data:", e);
+          setIsLoadingData(false);
+        }
+      } else {
+        setIsLoadingData(false);
+      }
+    }
+  }, [isEditMode]);
 
   const handleStepNext = (stepData: Record<string, any>) => {
     setFormData({ ...formData, ...stepData });
@@ -2015,16 +2308,18 @@ export default function CreateShipmentPage() {
       contactName: formData.contactName || "",
       phone: formData.phone || "",
       // Receiver data from step 2 (same keys, will be merged)
-      receiverCompanyName: formData.companyName || "",
-      receiverContactName: formData.contactName || "",
-      receiverPhone: formData.phone || "",
-      receiverAddress1: formData.address1 || "",
-      receiverCity: formData.city || "",
-      receiverCountry: formData.country || "",
-      // Service data from step 3
+      receiverCompanyName: formData.receiverCompanyName || formData.companyName || "",
+      receiverContactName: formData.receiverContactName || formData.contactName || "",
+      receiverPhone: formData.receiverPhone || formData.phone || "",
+      receiverAddress1: formData.receiverAddress1 || formData.address1 || "",
+      receiverCity: formData.receiverCity || formData.city || "",
+      receiverCountry: formData.receiverCountry || formData.country || "",
+      // Service data from step 2 (moved from step 3)
       shippingService: formData.shippingService || "",
       branch: formData.branch || "",
       signatureService: formData.signatureService || false,
+      serviceType: formData.serviceType || "",
+      referenceCode: formData.referenceCode || "",
     };
   };
 
@@ -2060,46 +2355,54 @@ export default function CreateShipmentPage() {
         <div className="mx-auto max-w-[95%] px-4 md:px-6">
           <div className="mb-8 text-center">
             <h1 className="text-3xl font-extrabold tracking-wide text-[#0B3A8B]">
-              Tạo vận đơn
+              {isEditMode ? "Chỉnh sửa vận đơn" : "Tạo vận đơn"}
             </h1>
             <p className="mt-3 text-base text-zinc-600">
-              Vui lòng điền đầy đủ thông tin để tạo vận đơn mới
+              {isEditMode 
+                ? "Chỉnh sửa thông tin vận đơn hiện tại"
+                : "Vui lòng điền đầy đủ thông tin để tạo vận đơn mới"}
             </p>
           </div>
 
           <ProgressBar currentStep={currentStep} />
 
-          {currentStep === 1 && (
-            <Step1SenderInfo onNext={handleStepNext} />
-          )}
+          {isLoadingData ? (
+            <div className="text-center py-12">
+              <p className="text-zinc-600">Đang tải dữ liệu...</p>
+            </div>
+          ) : (
+            <>
+              {currentStep === 1 && (
+                <Step1SenderInfo 
+                  onNext={handleStepNext} 
+                  initialData={formData}
+                />
+              )}
 
-          {currentStep === 2 && (
-            <Step2ReceiverInfo
-              onNext={handleStepNext}
-              onBack={handleStepBack}
-            />
-          )}
+              {currentStep === 2 && (
+                <Step2ReceiverInfo
+                  onNext={handleStepNext}
+                  onBack={handleStepBack}
+                  initialData={formData}
+                />
+              )}
 
-          {currentStep === 3 && (
-            <Step3OrderInfo
-              onNext={handleStepNext}
-              onBack={handleStepBack}
-            />
+              {currentStep === 3 && (
+                <Step4ShipmentInfo
+                  onNext={handleStepNext}
+                  onBack={handleStepBack}
+                  previousData={getPreviousDataForStep4()}
+                  initialData={formData}
+                />
+              )}
+            </>
           )}
 
           {currentStep === 4 && (
-            <Step4ShipmentInfo
-              onNext={handleStepNext}
-              onBack={handleStepBack}
-              previousData={getPreviousDataForStep4()}
-            />
-          )}
-
-          {currentStep === 5 && (
             <Step5Complete allFormData={formData} />
           )}
 
-          {currentStep > 5 && (
+          {currentStep > 4 && (
             <div className="mt-8 text-center">
               <p className="text-zinc-600">Bước {currentStep} - Đang phát triển...</p>
               <button

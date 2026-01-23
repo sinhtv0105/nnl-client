@@ -116,7 +116,25 @@ function TrackingTimeline({ events }: { events: TrackingEvent[] }) {
             </svg>
           </div>
         );
-      case "in_transit":
+      case "exported":
+        return (
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-purple-100">
+            <svg
+              className="h-6 w-6 text-purple-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+          </div>
+        );
+      case "imported":
         return (
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
             <svg
@@ -134,11 +152,29 @@ function TrackingTimeline({ events }: { events: TrackingEvent[] }) {
             </svg>
           </div>
         );
+      case "returned":
+        return (
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
+            <svg
+              className="h-6 w-6 text-red-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </div>
+        );
       default:
         return (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">
             <svg
-              className="h-6 w-6 text-yellow-600"
+              className="h-6 w-6 text-gray-600"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -157,12 +193,18 @@ function TrackingTimeline({ events }: { events: TrackingEvent[] }) {
 
   const getStatusLabel = (status: string) => {
     switch (status) {
+      case "created":
+        return "Đã tạo đơn";
+      case "imported":
+        return "Đã nhập khẩu";
+      case "exported":
+        return "Đã xuất khẩu";
       case "delivered":
-        return "Đã giao hàng";
-      case "in_transit":
-        return "Đang vận chuyển";
+        return "Đã phát thành công";
+      case "returned":
+        return "Đã hoàn hàng";
       default:
-        return "Chờ xử lý";
+        return "Đã tạo đơn";
     }
   };
 
@@ -221,13 +263,11 @@ function TrackingTimeline({ events }: { events: TrackingEvent[] }) {
 function ShipmentDetails({ shipment }: { shipment: Shipment }) {
   const getStatusLabel = (status: string) => {
     const labels: Record<string, { text: string; color: string }> = {
-      pending: { text: "Chờ xử lý", color: "bg-yellow-100 text-yellow-800" },
-      in_transit: {
-        text: "Đang vận chuyển",
-        color: "bg-blue-100 text-blue-800",
-      },
-      delivered: { text: "Đã giao", color: "bg-green-100 text-green-800" },
-      cancelled: { text: "Đã hủy", color: "bg-red-100 text-red-800" },
+      created: { text: "Đã tạo đơn", color: "bg-gray-100 text-gray-800" },
+      imported: { text: "Đã nhập khẩu", color: "bg-blue-100 text-blue-800" },
+      exported: { text: "Đã xuất khẩu", color: "bg-purple-100 text-purple-800" },
+      delivered: { text: "Đã phát thành công", color: "bg-green-100 text-green-800" },
+      returned: { text: "Đã hoàn hàng", color: "bg-red-100 text-red-800" },
     };
     return (
       labels[status] || { text: status, color: "bg-zinc-100 text-zinc-800" }
@@ -274,20 +314,6 @@ function ShipmentDetails({ shipment }: { shipment: Shipment }) {
               <p className="text-sm text-zinc-800">{shipment.receiverName}</p>
               <p className="mt-1 text-sm text-zinc-600">
                 {shipment.receiverAddress}
-              </p>
-            </div>
-            <div>
-              <h3 className="mb-3 text-sm font-semibold text-zinc-700">
-                Loại dịch vụ
-              </h3>
-              <p className="text-sm text-zinc-800">{shipment.serviceType}</p>
-            </div>
-            <div>
-              <h3 className="mb-3 text-sm font-semibold text-zinc-700">
-                Dịch vụ vận chuyển
-              </h3>
-              <p className="text-sm text-zinc-800">
-                {shipment.shippingService}
               </p>
             </div>
           </div>

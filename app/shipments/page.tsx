@@ -29,10 +29,11 @@ export default function ShipmentsPage() {
 
   const getStatusLabel = (status: string) => {
     const labels: Record<string, { text: string; color: string }> = {
-      pending: { text: "Chờ xử lý", color: "bg-yellow-100 text-yellow-800" },
-      in_transit: { text: "Đang vận chuyển", color: "bg-blue-100 text-blue-800" },
-      delivered: { text: "Đã giao", color: "bg-green-100 text-green-800" },
-      cancelled: { text: "Đã hủy", color: "bg-red-100 text-red-800" },
+      created: { text: "Đã tạo đơn", color: "bg-gray-100 text-gray-800" },
+      imported: { text: "Đã nhập khẩu", color: "bg-blue-100 text-blue-800" },
+      exported: { text: "Đã xuất khẩu", color: "bg-purple-100 text-purple-800" },
+      delivered: { text: "Đã phát thành công", color: "bg-green-100 text-green-800" },
+      returned: { text: "Đã hoàn hàng", color: "bg-red-100 text-red-800" },
     };
     return labels[status] || { text: status, color: "bg-zinc-100 text-zinc-800" };
   };
@@ -46,6 +47,239 @@ export default function ShipmentsPage() {
       hour: "2-digit",
       minute: "2-digit",
     });
+  };
+
+  const handlePrintShipment = (shipment: Shipment) => {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) return;
+
+    const statusInfo = getStatusLabel(shipment.status);
+    const formattedDate = formatDate(shipment.createdAt);
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Vận đơn ${shipment.trackingNumber}</title>
+          <meta charset="UTF-8">
+          <style>
+            * {
+              margin: 0;
+              padding: 0;
+              box-sizing: border-box;
+            }
+            body {
+              font-family: Arial, sans-serif;
+              padding: 40px;
+              color: #333;
+            }
+            .header {
+              text-align: center;
+              margin-bottom: 40px;
+              border-bottom: 3px solid #0B3A8B;
+              padding-bottom: 20px;
+            }
+            .header h1 {
+              color: #0B3A8B;
+              font-size: 28px;
+              margin-bottom: 10px;
+            }
+            .header .company {
+              font-size: 18px;
+              font-weight: bold;
+              color: #666;
+            }
+            .info-section {
+              margin-bottom: 30px;
+            }
+            .info-section h2 {
+              color: #0B3A8B;
+              font-size: 18px;
+              margin-bottom: 15px;
+              border-bottom: 2px solid #0B3A8B;
+              padding-bottom: 5px;
+            }
+            .info-grid {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 20px;
+              margin-bottom: 20px;
+            }
+            .info-item {
+              margin-bottom: 10px;
+            }
+            .info-label {
+              font-weight: bold;
+              color: #555;
+              margin-bottom: 5px;
+            }
+            .info-value {
+              color: #333;
+            }
+            .table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 15px;
+            }
+            .table th,
+            .table td {
+              border: 1px solid #ddd;
+              padding: 10px;
+              text-align: left;
+            }
+            .table th {
+              background-color: #0B3A8B;
+              color: white;
+              font-weight: bold;
+            }
+            .table tr:nth-child(even) {
+              background-color: #f9f9f9;
+            }
+            .status-badge {
+              display: inline-block;
+              padding: 5px 15px;
+              border-radius: 20px;
+              font-weight: bold;
+              font-size: 14px;
+            }
+            .footer {
+              margin-top: 40px;
+              text-align: center;
+              color: #666;
+              font-size: 12px;
+              border-top: 1px solid #ddd;
+              padding-top: 20px;
+            }
+            @media print {
+              body {
+                padding: 20px;
+              }
+              .no-print {
+                display: none;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>VẬN ĐƠN VẬN CHUYỂN</h1>
+            <div class="company">CÔNG TY CỔ PHẦN NNL LOGISTICS</div>
+          </div>
+
+          <div class="info-section">
+            <h2>Thông tin vận đơn</h2>
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">Số vận đơn:</div>
+                <div class="info-value">${shipment.trackingNumber}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Ngày tạo:</div>
+                <div class="info-value">${formattedDate}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Trạng thái:</div>
+                <div class="info-value">
+                  <span class="status-badge" style="background-color: ${statusInfo.color.includes('yellow') ? '#fef3c7' : statusInfo.color.includes('blue') ? '#dbeafe' : statusInfo.color.includes('green') ? '#d1fae5' : '#fee2e2'}; color: ${statusInfo.color.includes('yellow') ? '#92400e' : statusInfo.color.includes('blue') ? '#1e40af' : statusInfo.color.includes('green') ? '#065f46' : '#991b1b'};">${statusInfo.text}</span>
+                </div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Loại dịch vụ:</div>
+                <div class="info-value">${shipment.serviceType}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Dịch vụ vận chuyển:</div>
+                <div class="info-value">${shipment.shippingService}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-section">
+            <h2>Thông tin người gửi</h2>
+            <div class="info-item">
+              <div class="info-label">Tên người gửi:</div>
+              <div class="info-value">${shipment.senderName}</div>
+            </div>
+          </div>
+
+          <div class="info-section">
+            <h2>Thông tin người nhận</h2>
+            <div class="info-item">
+              <div class="info-label">Tên người nhận:</div>
+              <div class="info-value">${shipment.receiverName}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Địa chỉ:</div>
+              <div class="info-value">${shipment.receiverAddress}</div>
+            </div>
+          </div>
+
+          ${shipment.packages && shipment.packages.length > 0 ? `
+          <div class="info-section">
+            <h2>Thông tin kiện hàng</h2>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Loại</th>
+                  <th>Kích thước (cm)</th>
+                  <th>Cân nặng (kg)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${shipment.packages.map(pkg => `
+                  <tr>
+                    <td>${pkg.type}</td>
+                    <td>${pkg.length} x ${pkg.width} x ${pkg.height}</td>
+                    <td>${pkg.weight}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
+
+          ${shipment.products && shipment.products.length > 0 ? `
+          <div class="info-section">
+            <h2>Thông tin sản phẩm</h2>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Mô tả</th>
+                  <th>Số lượng</th>
+                  <th>Đơn vị</th>
+                  <th>Giá</th>
+                  <th>Thành tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${shipment.products.map(product => `
+                  <tr>
+                    <td>${product.description}</td>
+                    <td>${product.quantity}</td>
+                    <td>${product.unit}</td>
+                    <td>${product.price.toLocaleString('vi-VN')} đ</td>
+                    <td>${product.totalValue.toLocaleString('vi-VN')} đ</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
+
+          <div class="footer">
+            <p>Vận đơn này được tạo bởi hệ thống NNL Logistics</p>
+            <p>Ngày in: ${new Date().toLocaleString('vi-VN')}</p>
+          </div>
+
+          <script>
+            window.onload = function() {
+              window.print();
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
   };
 
   const filteredShipments =
@@ -187,24 +421,34 @@ export default function ShipmentsPage() {
               Tất cả
             </button>
             <button
-              onClick={() => setFilterStatus("pending")}
+              onClick={() => setFilterStatus("created")}
               className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                filterStatus === "pending"
+                filterStatus === "created"
                   ? "bg-[#0B3A8B] text-white"
                   : "bg-white text-zinc-700 hover:bg-zinc-50"
               }`}
             >
-              Chờ xử lý
+              Đã tạo đơn
             </button>
             <button
-              onClick={() => setFilterStatus("in_transit")}
+              onClick={() => setFilterStatus("imported")}
               className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                filterStatus === "in_transit"
+                filterStatus === "imported"
                   ? "bg-[#0B3A8B] text-white"
                   : "bg-white text-zinc-700 hover:bg-zinc-50"
               }`}
             >
-              Đang vận chuyển
+              Đã nhập khẩu
+            </button>
+            <button
+              onClick={() => setFilterStatus("exported")}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                filterStatus === "exported"
+                  ? "bg-[#0B3A8B] text-white"
+                  : "bg-white text-zinc-700 hover:bg-zinc-50"
+              }`}
+            >
+              Đã xuất khẩu
             </button>
             <button
               onClick={() => setFilterStatus("delivered")}
@@ -214,7 +458,17 @@ export default function ShipmentsPage() {
                   : "bg-white text-zinc-700 hover:bg-zinc-50"
               }`}
             >
-              Đã giao
+              Đã phát thành công
+            </button>
+            <button
+              onClick={() => setFilterStatus("returned")}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                filterStatus === "returned"
+                  ? "bg-[#0B3A8B] text-white"
+                  : "bg-white text-zinc-700 hover:bg-zinc-50"
+              }`}
+            >
+              Đã hoàn hàng
             </button>
               </div>
 
@@ -327,12 +581,34 @@ export default function ShipmentsPage() {
                           </span>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <Link
-                            href={`/track-shipment?tracking=${shipment.trackingNumber}`}
-                            className="text-sm font-semibold text-[#0B3A8B] hover:text-[#0A347D] hover:underline"
-                          >
-                            Xem chi tiết
-                          </Link>
+                          <div className="flex items-center gap-3">
+                            <Link
+                              href={`/track-shipment?tracking=${shipment.trackingNumber}`}
+                              className="text-sm font-semibold text-[#0B3A8B] hover:text-[#0A347D] hover:underline"
+                            >
+                              Xem chi tiết
+                            </Link>
+                            <button
+                              onClick={() => handlePrintShipment(shipment)}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors"
+                              title="In vận đơn"
+                            >
+                              <svg
+                                className="h-4 w-4"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+                                />
+                              </svg>
+                              In vận đơn
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );

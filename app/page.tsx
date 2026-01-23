@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Hero } from "./components/home/Hero";
 import { ActivityGallery } from "./components/home/ActivityGallery";
 import { CompanyIntro } from "./components/home/CompanyIntro";
@@ -9,8 +13,18 @@ import { WhyChooseUs } from "./components/home/WhyChooseUs";
 import { Footer } from "./components/site/Footer";
 import { Header } from "./components/site/Header";
 import { TopBar } from "./components/site/TopBar";
+import { getCurrentUser, isAdmin } from "./lib/auth";
 
 export default function Home() {
+  const router = useRouter();
+
+  useEffect(() => {
+    const user = getCurrentUser();
+    if (user && isAdmin(user)) {
+      router.push("/admin");
+    }
+  }, [router]);
+
   return (
     <div className="min-h-screen bg-white text-zinc-950">
       <TopBar />
