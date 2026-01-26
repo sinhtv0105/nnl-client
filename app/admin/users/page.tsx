@@ -523,11 +523,11 @@ export default function AdminUsers() {
           <table className="w-full">
             <thead className="bg-gray-100">
               <tr>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">STT</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Tên</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Email</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Số điện thoại</th>
-                <th className="px-4 py-3 text-center text-sm font-medium text-gray-700">Thao tác</th>
+                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900">STT</th>
+                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900">Tên</th>
+                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900">Email</th>
+                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900">Số điện thoại</th>
+                <th className="px-4 py-3 text-center text-sm font-bold text-gray-900">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
@@ -541,7 +541,7 @@ export default function AdminUsers() {
                 filteredUsers.map((user, index) => (
                   <tr key={user.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 text-sm text-gray-600">{index + 1}</td>
-                    <td className="px-4 py-3 text-sm font-medium">{user.fullName}</td>
+                    <td className="px-4 py-3 text-sm font-bold text-gray-900">{user.fullName}</td>
                     <td className="px-4 py-3 text-sm text-gray-600">{user.email}</td>
                     <td className="px-4 py-3 text-sm text-gray-600">{user.phone}</td>
                     <td className="px-4 py-3">

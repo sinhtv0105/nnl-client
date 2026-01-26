@@ -5,10 +5,10 @@ export interface SavedContact {
   companyName: string;
   contactName: string;
   phone: string;
-  country: string;
+  country?: string;
   province: string;
-  city: string;
-  postalCode: string;
+  city?: string;
+  postalCode?: string;
   address1?: string;
   address2?: string;
   createdAt: string;

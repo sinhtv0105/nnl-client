@@ -577,12 +577,12 @@ export default function OrderDetailPage() {
                       <table className="w-full">
                         <thead className="bg-gray-100">
                           <tr>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-700">STT</th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-700">Trạng thái</th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-700">Địa điểm</th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-700">Mô tả</th>
-                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-700">Thời gian</th>
-                            <th className="px-4 py-3 text-center text-xs font-medium text-gray-700">Thao tác</th>
+                            <th className="px-4 py-3 text-left text-xs font-bold text-gray-900">STT</th>
+                            <th className="px-4 py-3 text-left text-xs font-bold text-gray-900">Trạng thái</th>
+                            <th className="px-4 py-3 text-left text-xs font-bold text-gray-900">Địa điểm</th>
+                            <th className="px-4 py-3 text-left text-xs font-bold text-gray-900">Mô tả</th>
+                            <th className="px-4 py-3 text-left text-xs font-bold text-gray-900">Thời gian</th>
+                            <th className="px-4 py-3 text-center text-xs font-bold text-gray-900">Thao tác</th>
                           </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">

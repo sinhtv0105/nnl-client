@@ -10,6 +10,7 @@ import {
   saveReceiver,
   type SavedSender,
 } from "../../../lib/saved-contacts";
+import { getAllCountries, getStatesByCountry, getVietnameseProvinces } from "../../../lib/countries-provinces";
 
 const steps = [
   { id: 1, label: "Thông tin người gửi", slug: "nguoi-gui" },
@@ -63,15 +64,14 @@ function Step1SenderInfo({
 }) {
   const [user, setUser] = useState<any>(null);
   const [savedSenders, setSavedSenders] = useState<SavedSender[]>([]);
+  const [provinces, setProvinces] = useState<Array<{ code: string; name: string }>>([]);
   const [formData, setFormData] = useState({
     assignedUserId: "",
     companyName: "",
     contactName: "",
     phone: "",
-    country: "",
     province: "",
-    city: "",
-    postalCode: "",
+    address1: "",
     hasPickup: false,
     pickupAddress: "",
     saveSender: false,
@@ -92,6 +92,9 @@ function Step1SenderInfo({
       const senders = getSavedSenders(currentUser.id);
       setSavedSenders(senders);
     }
+    // Load Vietnamese provinces
+    const provincesList = getVietnameseProvinces();
+    setProvinces(provincesList);
   }, []);
 
   const handleSelectSavedSender = (senderId: string) => {
@@ -102,10 +105,8 @@ function Step1SenderInfo({
         companyName: sender.companyName,
         contactName: sender.contactName,
         phone: sender.phone,
-        country: sender.country,
-        province: sender.province,
-        city: sender.city,
-        postalCode: sender.postalCode,
+        province: sender.province || "",
+        address1: sender.address1 || "",
         hasPickup: sender.hasPickup || false,
         pickupAddress: sender.pickupAddress || "",
         saveSender: false,
@@ -121,12 +122,13 @@ function Step1SenderInfo({
         companyName: formData.companyName,
         contactName: formData.contactName,
         phone: formData.phone,
-        country: formData.country,
         province: formData.province,
-        city: formData.city,
-        postalCode: formData.postalCode,
+        address1: formData.address1,
         hasPickup: formData.hasPickup,
         pickupAddress: formData.pickupAddress,
+        country: "",
+        city: "",
+        postalCode: "",
       });
     }
     
@@ -167,6 +169,7 @@ function Step1SenderInfo({
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
+          {/* Left Column - Contact Info */}
           <div className="space-y-4">
             {user && savedSenders.length > 0 && (
               <div>
@@ -209,6 +212,79 @@ function Step1SenderInfo({
 
             <div>
               <label className="mb-2 block text-sm font-semibold text-gray-800">
+                Địa chỉ <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.address1}
+                onChange={(e) =>
+                  setFormData({ ...formData, address1: e.target.value })
+                }
+                placeholder="Nhập địa chỉ"
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
+              />
+            </div>
+
+            {user && (
+              <>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-semibold text-gray-800">
+                    Có pickup
+                  </span>
+                  <label className="relative inline-flex cursor-pointer items-center">
+                    <input
+                      type="checkbox"
+                      checked={formData.hasPickup}
+                      onChange={(e) =>
+                        setFormData({ ...formData, hasPickup: e.target.checked })
+                      }
+                      className="peer sr-only"
+                    />
+                    <div className="peer h-6 w-11 rounded-full bg-gray-300 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-[#0B3A8B] peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-[#0B3A8B] peer-focus:ring-offset-2"></div>
+                  </label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="saveSender"
+                    checked={formData.saveSender}
+                    onChange={(e) =>
+                      setFormData({ ...formData, saveSender: e.target.checked })
+                    }
+                    className="h-4 w-4 rounded border-gray-300 text-[#0B3A8B] focus:ring-[#0B3A8B]"
+                  />
+                  <label
+                    htmlFor="saveSender"
+                    className="text-sm font-medium text-gray-700"
+                  >
+                    Lưu thông tin người gửi
+                  </label>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Right Column - Contact & Address Fields */}
+          <div className="space-y-4">
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-800">
+                Người Liên hệ <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.contactName}
+                onChange={(e) =>
+                  setFormData({ ...formData, contactName: e.target.value })
+                }
+                placeholder="Tên người gửi"
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-800">
                 Số Điện thoại <span className="text-red-500">*</span>
               </label>
               <input
@@ -225,18 +301,23 @@ function Step1SenderInfo({
 
             <div>
               <label className="mb-2 block text-sm font-semibold text-gray-800">
-                Tỉnh <span className="text-red-500">*</span>
+                Tỉnh/Thành phố <span className="text-red-500">*</span>
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={formData.province}
                 onChange={(e) =>
                   setFormData({ ...formData, province: e.target.value })
                 }
-                placeholder="Mở danh sách để chọn khu vực có sẵn"
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-              />
+              >
+                <option value="">Chọn tỉnh/thành phố</option>
+                {provinces.map((province) => (
+                  <option key={province.code} value={province.name}>
+                    {province.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {formData.hasPickup && (
@@ -257,112 +338,6 @@ function Step1SenderInfo({
               </div>
             )}
           </div>
-
-          <div className="space-y-4">
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-800">
-                Người Liên hệ <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.contactName}
-                onChange={(e) =>
-                  setFormData({ ...formData, contactName: e.target.value })
-                }
-                placeholder="Tên người gửi"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-800">
-                Quốc gia <span className="text-red-500">*</span>
-              </label>
-              <select
-                required
-                value={formData.country}
-                onChange={(e) =>
-                  setFormData({ ...formData, country: e.target.value })
-                }
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-              >
-                <option value="">Chọn quốc gia</option>
-                <option value="VN">Việt Nam</option>
-                <option value="US">Mỹ</option>
-                <option value="AU">Úc</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-800">
-                Thành Phố <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.city}
-                onChange={(e) =>
-                  setFormData({ ...formData, city: e.target.value })
-                }
-                placeholder="Mở danh sách để chọn thành phố có sẵn"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-800">
-                Mã Bưu chính <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.postalCode}
-                onChange={(e) =>
-                  setFormData({ ...formData, postalCode: e.target.value })
-                }
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-6 flex items-center gap-6">
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-semibold text-gray-800">
-              Có pickup
-            </span>
-            <label className="relative inline-flex cursor-pointer items-center">
-              <input
-                type="checkbox"
-                checked={formData.hasPickup}
-                onChange={(e) =>
-                  setFormData({ ...formData, hasPickup: e.target.checked })
-                }
-                className="peer sr-only"
-              />
-              <div className="peer h-6 w-11 rounded-full bg-gray-300 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-[#0B3A8B] peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-[#0B3A8B] peer-focus:ring-offset-2"></div>
-            </label>
-          </div>
-          {user && (
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="saveSender"
-                checked={formData.saveSender}
-                onChange={(e) =>
-                  setFormData({ ...formData, saveSender: e.target.checked })
-                }
-                className="h-4 w-4 rounded border-gray-300 text-[#0B3A8B] focus:ring-[#0B3A8B]"
-              />
-              <label
-                htmlFor="saveSender"
-                className="text-sm font-medium text-gray-700"
-              >
-                Lưu thông tin người gửi
-              </label>
-            </div>
-          )}
         </div>
       </div>
 
@@ -392,6 +367,8 @@ function Step2ReceiverInfo({
   const [searchQuery, setSearchQuery] = useState("");
   const [showReceiverDropdown, setShowReceiverDropdown] = useState(false);
   const [selectedReceiverId, setSelectedReceiverId] = useState<string>("");
+  const [countries, setCountries] = useState<Array<{ code: string; name: string }>>([]);
+  const [provinces, setProvinces] = useState<Array<{ code: string; name: string }>>([]);
   const [formData, setFormData] = useState({
     companyName: "",
     contactName: "",
@@ -418,7 +395,24 @@ function Step2ReceiverInfo({
       const receivers = getSavedReceivers(userIdToLoad);
       setSavedReceivers(receivers);
     }
+    // Load countries
+    const countriesList = getAllCountries();
+    setCountries(countriesList);
   }, [assignedUserId]);
+
+  // Load provinces when country changes
+  useEffect(() => {
+    if (formData.country) {
+      const provincesList = getStatesByCountry(formData.country);
+      setProvinces(provincesList);
+      // Reset province when country changes
+      if (formData.province && !provincesList.find(p => p.code === formData.province || p.name === formData.province)) {
+        setFormData({ ...formData, province: "" });
+      }
+    } else {
+      setProvinces([]);
+    }
+  }, [formData.country]);
 
   // Đóng dropdown khi click ra ngoài
   useEffect(() => {
@@ -602,7 +596,81 @@ function Step2ReceiverInfo({
         )}
 
         <div className="grid gap-6 md:grid-cols-2">
+          {/* Left Column - Contact Info */}
           <div className="space-y-4">
+            {user && assignedUserId && (
+              <div className="relative receiver-dropdown-container">
+                <label className="mb-2 block text-sm font-semibold text-gray-800">
+                  Chọn người nhận đã lưu
+                </label>
+                {savedReceivers.length > 0 ? (
+                  <>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => {
+                          setSearchQuery(e.target.value);
+                          setShowReceiverDropdown(true);
+                        }}
+                        onFocus={() => setShowReceiverDropdown(true)}
+                        placeholder="Tìm kiếm theo tên hoặc địa chỉ..."
+                        className="w-full rounded-lg border border-gray-300 px-4 py-3 pr-10 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
+                      />
+                      <svg
+                        className="absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                        />
+                      </svg>
+                    </div>
+                    {showReceiverDropdown && filteredReceivers.length > 0 && (
+                      <div className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                        {filteredReceivers.map((receiver) => (
+                          <div
+                            key={receiver.id}
+                            onClick={() => handleSelectSavedReceiver(receiver.id)}
+                            className={`cursor-pointer border-b border-gray-100 px-4 py-3 transition-colors hover:bg-blue-50 ${
+                              selectedReceiverId === receiver.id ? "bg-blue-100" : ""
+                            }`}
+                          >
+                            <div className="font-semibold text-gray-900">
+                              {receiver.contactName}
+                            </div>
+                            <div className="mt-1 text-sm text-gray-600">
+                              {getReceiverDisplayAddress(receiver)}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {showReceiverDropdown && searchQuery && filteredReceivers.length === 0 && (
+                      <div className="absolute z-10 mt-1 w-full rounded-lg border border-gray-200 bg-white p-4 text-center text-sm text-gray-500 shadow-lg">
+                        Không tìm thấy người nhận nào
+                      </div>
+                    )}
+                    {selectedReceiverId && (
+                      <p className="mt-2 text-xs text-green-600">
+                        Đã chọn người nhận: {
+                          savedReceivers.find((r) => r.id === selectedReceiverId)?.contactName
+                        }
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
+                    Người dùng này chưa có người nhận đã lưu. Vui lòng nhập thông tin người nhận mới.
+                  </div>
+                )}
+              </div>
+            )}
 
             <div>
               <label className="mb-2 block text-sm font-semibold text-gray-800">
@@ -619,69 +687,6 @@ function Step2ReceiverInfo({
               />
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-800">
-                Tỉnh <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.province}
-                onChange={(e) =>
-                  setFormData({ ...formData, province: e.target.value })
-                }
-                placeholder="Mở danh sách để chọn khu vực có sẵn"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-800">
-                Mã Bưu chính <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.postalCode}
-                onChange={(e) =>
-                  setFormData({ ...formData, postalCode: e.target.value })
-                }
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-800">
-                Địa chỉ (address) 1<span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={formData.address1}
-                onChange={(e) =>
-                  setFormData({ ...formData, address1: e.target.value })
-                }
-                placeholder="Nhập địa chỉ người nhận"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-800">
-                Địa chỉ (address) 2
-              </label>
-              <input
-                type="text"
-                value={formData.address2}
-                onChange={(e) =>
-                  setFormData({ ...formData, address2: e.target.value })
-                }
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-4">
             <div>
               <label className="mb-2 block text-sm font-semibold text-gray-800">
                 Người Liên hệ <span className="text-red-500">*</span>
@@ -713,7 +718,10 @@ function Step2ReceiverInfo({
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
               />
             </div>
+          </div>
 
+          {/* Right Column - Address Fields */}
+          <div className="space-y-4">
             <div>
               <label className="mb-2 block text-sm font-semibold text-gray-800">
                 Quốc gia <span className="text-red-500">*</span>
@@ -722,15 +730,56 @@ function Step2ReceiverInfo({
                 required
                 value={formData.country}
                 onChange={(e) =>
-                  setFormData({ ...formData, country: e.target.value })
+                  setFormData({ ...formData, country: e.target.value, province: "" })
                 }
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
               >
                 <option value="">Chọn quốc gia</option>
-                <option value="VN">Việt Nam</option>
-                <option value="US">Mỹ</option>
-                <option value="AU">Úc</option>
+                {countries.map((country) => (
+                  <option key={country.code} value={country.code}>
+                    {country.name}
+                  </option>
+                ))}
               </select>
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-800">
+                Bang/Tỉnh <span className="text-red-500">*</span>
+              </label>
+              <select
+                required
+                value={formData.province}
+                onChange={(e) =>
+                  setFormData({ ...formData, province: e.target.value })
+                }
+                disabled={!formData.country}
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20 disabled:bg-gray-100 disabled:cursor-not-allowed"
+              >
+                <option value="">
+                  {formData.country ? "Chọn tỉnh/tiểu bang" : "Vui lòng chọn quốc gia trước"}
+                </option>
+                {provinces.map((province) => (
+                  <option key={province.code} value={province.name}>
+                    {province.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-800">
+                Mã Bưu chính <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.postalCode}
+                onChange={(e) =>
+                  setFormData({ ...formData, postalCode: e.target.value })
+                }
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
+              />
             </div>
 
             <div>
@@ -744,11 +793,41 @@ function Step2ReceiverInfo({
                 onChange={(e) =>
                   setFormData({ ...formData, city: e.target.value })
                 }
-                placeholder="Mở danh sách để chọn thành phố có sẵn"
+                placeholder="Nhập tên thành phố"
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
               />
             </div>
 
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-800">
+                Địa chỉ (address) 1<span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.address1}
+                onChange={(e) =>
+                  setFormData({ ...formData, address1: e.target.value })
+                }
+                placeholder="Nhập địa chỉ người nhận"
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-800">
+                Địa chỉ (address) 2
+              </label>
+              <input
+                type="text"
+                value={formData.address2}
+                onChange={(e) =>
+                  setFormData({ ...formData, address2: e.target.value })
+                }
+                placeholder="Địa chỉ bổ sung (nếu có)"
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm focus:border-[#0B3A8B] focus:outline-none focus:ring-2 focus:ring-[#0B3A8B]/20"
+              />
+            </div>
           </div>
         </div>
 
@@ -1094,25 +1173,25 @@ function Step4ShipmentInfo({
                 <table className="w-full text-sm table-fixed">
                   <thead>
                     <tr className="border-b border-gray-200 bg-gray-50">
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700 w-16">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900 w-16">
                         Số Kiện
                       </th>
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700 w-24">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900 w-24">
                         Loại
                       </th>
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900">
                         Chiều dài (Cm)
                       </th>
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900">
                         Chiều rộng (Cm)
                       </th>
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900">
                         Chiều cao (Cm)
                       </th>
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900">
                         Trọng lượng (Kg)
                       </th>
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700 w-16">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900 w-16">
                         Thao tác
                       </th>
                     </tr>
@@ -1270,22 +1349,22 @@ function Step4ShipmentInfo({
                 <table className="w-full text-sm table-fixed">
                   <thead>
                     <tr className="border-b border-gray-200 bg-gray-50">
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900">
                         Mô tả
                       </th>
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700 w-24">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900 w-24">
                         SỐ LƯỢNG
                       </th>
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700 w-20">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900 w-20">
                         ĐƠN VỊ
                       </th>
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900">
                         GIÁ
                       </th>
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900">
                         Tổng giá trị
                       </th>
-                      <th className="px-2 py-2 text-left text-xs font-semibold text-gray-700 w-16">
+                      <th className="px-2 py-2 text-left text-xs font-bold text-gray-900 w-16">
                         Thao tác
                       </th>
                     </tr>

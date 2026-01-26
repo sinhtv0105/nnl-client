@@ -392,11 +392,11 @@ export default function AdminProductsServices() {
           <table className="w-full">
             <thead className="bg-gray-100">
               <tr>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">STT</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Tên dịch vụ</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Mô tả ngắn</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Ngày cập nhật</th>
-                <th className="px-4 py-3 text-center text-sm font-medium text-gray-700">Thao tác</th>
+                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900">STT</th>
+                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900">Tên dịch vụ</th>
+                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900">Mô tả ngắn</th>
+                <th className="px-4 py-3 text-left text-sm font-bold text-gray-900">Ngày cập nhật</th>
+                <th className="px-4 py-3 text-center text-sm font-bold text-gray-900">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
@@ -410,7 +410,7 @@ export default function AdminProductsServices() {
                 services.map((service, index) => (
                   <tr key={service.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 text-sm text-gray-600">{index + 1}</td>
-                    <td className="px-4 py-3 text-sm font-medium">{service.name}</td>
+                    <td className="px-4 py-3 text-sm font-bold text-gray-900">{service.name}</td>
                     <td className="px-4 py-3 text-sm text-gray-600 max-w-md">
                       <div className="truncate" title={service.shortDescription}>
                         {service.shortDescription}
